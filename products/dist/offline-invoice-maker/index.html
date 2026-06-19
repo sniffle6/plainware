@@ -1,9 +1,12 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Offline Invoice &amp; Estimate Maker</title>
+<meta name="theme-color" content="#2f6f6b" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" />
 <style>
 /* ============================================================
    PLAINWARE — shared design tokens (single source of truth)
@@ -82,6 +85,109 @@
 @media print{ .pw-bar,.pw-footer,.pw-recover{display:none !important;} }
 
 </style>
+<script>
+/* PWStorage — zero-dependency IndexedDB wrapper for Plainware.
+   Inlined into each app at build time (<!-- pw:core -->). Exposes a small
+   promise API over one shared database so both apps (same origin) can read
+   each other's data. Every record uses keyPath "id". */
+(function () {
+  "use strict";
+  var DB_NAME = "plainware";
+  var DB_VERSION = 1;
+  var STORES = ["documents", "projects", "entries", "timer", "settings", "meta"];
+  var _dbPromise = null;
+
+  function openDB() {
+    if (_dbPromise) return _dbPromise;
+    _dbPromise = new Promise(function (resolve, reject) {
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        STORES.forEach(function (name) {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
+        });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+    return _dbPromise;
+  }
+
+  function get(store, id) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, "readonly");
+        var r = tx.objectStore(store).get(id);
+        r.onsuccess = function () { resolve(r.result || null); };
+        r.onerror = function () { reject(r.error); };
+      });
+    });
+  }
+
+  function put(store, value) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, "readwrite");
+        tx.objectStore(store).put(value);
+        tx.oncomplete = function () { resolve(value); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function getAll(store) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, "readonly");
+        var r = tx.objectStore(store).getAll();
+        r.onsuccess = function () { resolve(r.result || []); };
+        r.onerror = function () { reject(r.error); };
+      });
+    });
+  }
+
+  function del(store, id) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, "readwrite");
+        tx.objectStore(store).delete(id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function migrateInvoiceFromLocalStorage() {
+    return get("meta", "migration-invoice").then(function (m) {
+      if (m && m.done) return false;
+      var didImport = false;
+      try {
+        var raw = localStorage.getItem("offline-invoice-maker-v1");
+        if (raw) {
+          var data = JSON.parse(raw);
+          data.id = "current";
+          didImport = true;
+          // chained puts; resolved below
+          return put("documents", data).then(function () {
+            var lb = localStorage.getItem("offline-invoice-maker-v1-lastBackup");
+            var p = lb ? put("settings", { id: "lastBackup", value: Number(lb) }) : Promise.resolve();
+            return p.then(function () { return put("meta", { id: "migration-invoice", done: true }); })
+                    .then(function () { return true; });
+          });
+        }
+      } catch (e) { /* ignore corrupt legacy data */ }
+      return put("meta", { id: "migration-invoice", done: true }).then(function () { return didImport; });
+    });
+  }
+
+  globalThis.PWStorage = {
+    DB_NAME: DB_NAME, DB_VERSION: DB_VERSION,
+    openDB: openDB, get: get, put: put, getAll: getAll, del: del,
+    migrateInvoiceFromLocalStorage: migrateInvoiceFromLocalStorage
+  };
+})();
+
+</script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -302,6 +408,7 @@
           <button class="btn primary" id="printBtn">Download / Print PDF</button>
           <button class="btn" id="exportBtn">Export data</button>
           <button class="btn" id="importBtn">Import data</button>
+          <button class="btn" id="installBtn" style="display:none">Install app</button>
           <input id="importInput" type="file" accept="application/json" style="display:none" />
         </div>
         <div class="btn-row" style="margin-top:8px">
@@ -309,7 +416,8 @@
         </div>
         <div class="savebar" style="margin-top:12px"><span class="dot"></span><span id="saveStatus">Auto-saved to this device</span></div>
         <div class="hint" id="backupInfo"></div>
-        <div class="hint">Your data is stored only in this browser. Use <strong>Export data</strong> to keep a backup you own. No account, no internet — nothing leaves your computer. For a PDF, choose “Save as PDF” in the print dialog.</div>
+        <div class="hint">Your data is stored only in this browser. Use <strong>Export data</strong> to keep a backup you own. No account, no internet — nothing leaves your computer. For a PDF, choose "Save as PDF" in the print dialog.</div>
+        <div class="hint">Free &amp; offline. <a href="https://plainware.gumroad.com" target="_blank" rel="noopener">Support this tool</a> · <a href="https://www.fiverr.com" target="_blank" rel="noopener">Custom AI assistant for your business</a>.</div>
       </div>
 
     </div>
@@ -377,8 +485,6 @@
 
 <script>
 "use strict";
-const STORE_KEY = "offline-invoice-maker-v1";
-const LB_KEY = STORE_KEY + "-lastBackup";
 const $ = (id) => document.getElementById(id);
 
 const defaultState = () => ({
@@ -398,31 +504,30 @@ const defaultState = () => ({
   notes: "Payment due within 14 days. Thank you for your business.",
 });
 
-let state = load();
+let state = defaultState();
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
-  } catch (e) { /* fall through to default */ }
-  return defaultState();
+function applyLoaded(doc) {
+  if (doc) { delete doc.id; state = Object.assign(defaultState(), doc); }
 }
 
 let saveTimer = null;
 function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    flashSaved();
-    const rb = $("recoverBanner"); if (rb) rb.style.display = "none";
-  } catch (e) {
-    $("saveStatus").textContent = "Could not save (storage blocked)";
-  }
+  const rb = $("recoverBanner"); if (rb) rb.style.display = "none";
+  PWStorage.put("documents", Object.assign({ id: "current" }, state)).then(function () {
+    try { flashSaved(); } catch (e) {}
+  }).catch(function () {
+    try {
+      if ($("recoverBanner")) $("recoverBanner").style.display = "";
+      $("saveStatus").textContent = "Could not save (storage blocked)";
+    } catch (e) {}
+  });
 }
 function flashSaved() {
   const el = $("saveStatus");
+  if (!el) return;
   el.textContent = "Saved";
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { el.textContent = "Auto-saved to this device"; }, 1200);
+  saveTimer = setTimeout(() => { try { el.textContent = "Auto-saved to this device"; } catch (e) {} }, 1200);
 }
 
 function money(n) {
@@ -432,12 +537,14 @@ function money(n) {
 }
 
 function calc() {
-  const subtotal = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-  const discount = Number(state.discount) || 0;
-  const taxable = Math.max(0, subtotal - discount);
+  const subtotal = state.items.reduce((s, it) => s + Math.max(0, Number(it.qty) || 0) * Math.max(0, Number(it.rate) || 0), 0);
+  const rawDiscount = Math.max(0, Number(state.discount) || 0);
+  const overDiscounted = rawDiscount > subtotal;
+  const discount = Math.min(rawDiscount, subtotal);
+  const taxable = subtotal - discount;
   const tax = taxable * ((Number(state.taxPct) || 0) / 100);
   const total = taxable + tax;
-  return { subtotal, discount, tax, total };
+  return { subtotal, discount, tax, total, overDiscounted };
 }
 
 /* ---------- Render the document preview ---------- */
@@ -477,7 +584,8 @@ function render() {
   const c = calc();
   $("vSubtotal").textContent = money(c.subtotal);
   $("vDiscount").textContent = "−" + money(c.discount);
-  $("vDiscountRow").style.display = c.discount > 0 ? "" : "none";
+  $("vDiscountRow").style.display = (c.discount > 0 || c.overDiscounted) ? "" : "none";
+  if (c.overDiscounted) $("vDiscount").textContent = "−" + money(c.discount) + " (exceeds subtotal)";
   $("vTaxLbl").textContent = "Tax (" + (Number(state.taxPct) || 0) + "%)";
   $("vTax").textContent = money(c.tax);
   $("vTaxRow").style.display = (Number(state.taxPct) || 0) > 0 ? "" : "none";
@@ -579,10 +687,33 @@ function init() {
   $("resetBtn").addEventListener("click", () => {
     if (confirm("Clear everything and start fresh? This cannot be undone.")) {
       state = defaultState();
-      localStorage.removeItem(STORE_KEY);
+      PWStorage.del("documents", "current");
       hydrateInputs(); updateLogoUI(); renderLineEditor(); render();
     }
   });
+
+  let deferredPrompt = null;
+  const installBtn = $("installBtn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = "";
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = "none";
+  });
+  window.addEventListener("appinstalled", () => { installBtn.style.display = "none"; });
+
+  PWStorage.get("settings", "welcomeSeen").then((seen) => {
+    if (!seen) {
+      $("saveStatus").textContent = "Welcome — works offline, no account, your data stays on this device.";
+      PWStorage.put("settings", { id: "welcomeSeen", value: true });
+    }
+  }).catch(() => {});
 
   updateLogoUI();
   renderLineEditor();
@@ -633,9 +764,10 @@ function setupRecovery() {
       '<button class="x" id="recoverDismiss" type="button" title="Dismiss">&times;</button>' +
     "</span>";
   pb.insertBefore(b, pb.firstChild);
-  let hasData = false;
-  try { hasData = !!localStorage.getItem(STORE_KEY); } catch (e) {}
-  if (!hasData) b.style.display = "";
+  b.style.display = "";
+  PWStorage.get("documents", "current").then(function (d) {
+    try { if (d) b.style.display = "none"; } catch (e) {}
+  }).catch(function () {});
   $("recoverRestore").addEventListener("click", () => $("importInput").click());
   $("recoverDismiss").addEventListener("click", () => { b.style.display = "none"; });
 }
@@ -643,11 +775,10 @@ function setupRecovery() {
 function updateBackupInfo() {
   const el = $("backupInfo");
   if (!el) return;
-  let ts = null;
-  try { ts = localStorage.getItem(LB_KEY); } catch (e) {}
-  el.textContent = ts
-    ? "Last backup: " + new Date(Number(ts)).toLocaleDateString()
-    : "Last backup: never — keep a copy with Export data.";
+  el.textContent = "Last backup: never — keep a copy with Export data.";
+  PWStorage.get("settings", "lastBackup").then(function (rec) {
+    try { if (rec && el) el.textContent = "Last backup: " + new Date(rec.value).toLocaleDateString(); } catch (e) {}
+  }).catch(function () {});
 }
 
 function exportData() {
@@ -658,8 +789,7 @@ function exportData() {
   a.download = (state.docType.toLowerCase()) + "-" + (state.docNumber || "data") + ".json";
   a.click();
   URL.revokeObjectURL(url);
-  try { localStorage.setItem(LB_KEY, String(Date.now())); } catch (e) {}
-  updateBackupInfo();
+  PWStorage.put("settings", { id: "lastBackup", value: Date.now() }).then(function () { try { updateBackupInfo(); } catch (e) {} });
 }
 
 function importData(e) {
@@ -677,6 +807,20 @@ function importData(e) {
 }
 
 init();
+(async function boot() {
+  try {
+    await PWStorage.migrateInvoiceFromLocalStorage();
+    const saved = await PWStorage.get("documents", "current");
+    if (saved) { applyLoaded(saved); hydrateInputs(); updateLogoUI(); renderLineEditor(); render(); }
+  } catch (e) { /* fall back to defaultState already rendered */ }
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    });
+  }
 </script>
 <script>
 /* ============================================================

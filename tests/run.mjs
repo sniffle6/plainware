@@ -173,6 +173,13 @@ async function testInvoice() {
   ok($id(doc, "installBtn").style.display === "none", "install button hidden until beforeinstallprompt");
   win.close();
 
+  // footer monetization links
+  ({ win, doc } = await newDom(P));
+  section("footer monetization links");
+  ok(!!doc.querySelector('a[href^="https://plainware.gumroad.com"]'), "footer tip-jar link has a valid https href");
+  ok(!!doc.querySelector('a[href^="https://www.fiverr.com"]'), "footer Fiverr link has a valid https href");
+  win.close();
+
   // performance: 500 line items
   ({ win, doc } = await newDom(P));
   section("performance: 500 line items");
