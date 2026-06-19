@@ -332,7 +332,10 @@ function save() {
   PWStorage.put("documents", Object.assign({ id: "current" }, state)).then(function () {
     try { flashSaved(); } catch (e) {}
   }).catch(function () {
-    try { $("saveStatus").textContent = "Could not save (storage blocked)"; } catch (e) {}
+    try {
+      if ($("recoverBanner")) $("recoverBanner").style.display = "";
+      $("saveStatus").textContent = "Could not save (storage blocked)";
+    } catch (e) {}
   });
 }
 function flashSaved() {

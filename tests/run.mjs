@@ -151,6 +151,7 @@ async function testInvoice() {
   ok($id(doc, "recoverBanner").style.display === "none", "dismiss hides the recovery banner");
   win.eval("exportData()");
   await new Promise((r) => setTimeout(r, 50));
+  ok(!/never/.test($id(doc, "backupInfo").textContent), "backup info updates after export");
   const lb = await win.PWStorage.get("settings", "lastBackup");
   ok(lb && typeof lb.value === "number", "export records a last-backup timestamp in IndexedDB");
   win.close();
