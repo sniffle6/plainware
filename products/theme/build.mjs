@@ -52,7 +52,10 @@ for (const name of products) {
   writeFileSync(join(outDir, "index.html"), html);
 
   for (const f of readdirSync(srcDir)) {
-    if (f.toLowerCase().endsWith(".txt")) copyFileSync(join(srcDir, f), join(outDir, f));
+    const lf = f.toLowerCase();
+    if (lf.endsWith(".txt") || lf.endsWith(".webmanifest") || lf.endsWith(".svg") || lf === "sw.js") {
+      copyFileSync(join(srcDir, f), join(outDir, f));
+    }
   }
 
   console.log("built  " + name + "  (" + html.length + " bytes)");
