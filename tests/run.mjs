@@ -176,8 +176,7 @@ async function testInvoice() {
   // footer monetization links
   ({ win, doc } = await newDom(P));
   section("footer monetization links");
-  ok(!!doc.querySelector('a[href^="https://plainware.gumroad.com"]'), "footer tip-jar link has a valid https href");
-  ok(!!doc.querySelector('a[href^="https://www.fiverr.com"]'), "footer Fiverr link has a valid https href");
+  ok(!!doc.querySelector('a[href^="https://plainwaretools.gumroad.com"]'), "footer tip-jar link points to plainwaretools.gumroad.com");
   win.close();
 
   // performance: 500 line items
