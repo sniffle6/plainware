@@ -10,7 +10,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC = join(__dirname, "..", "products", "src", "core", "storage.js");
 
 function newStorageWindow() {
-  const dom = new JSDOM("<!doctype html><html><body></body></html>", { runScripts: "outside-only" });
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", {
+    runScripts: "outside-only",
+    url: "https://plainware.test/",
+  });
   const win = dom.window;
   win.indexedDB = new IDBFactory();
   win.IDBKeyRange = IDBKeyRange;
@@ -49,4 +52,19 @@ export async function testStorage(ok, section) {
   ok(afterDel.length === 1 && afterDel[0].id === "p2", "del removed p1 (left " + JSON.stringify(afterDel.map(r=>r.id)) + ")");
 
   win.close();
+
+  section("migrateInvoiceFromLocalStorage imports legacy localStorage once");
+  const win2 = newStorageWindow();
+  const S2 = win2.PWStorage;
+  win2.localStorage.setItem("offline-invoice-maker-v1", JSON.stringify({ bizName: "Legacy Co", items: [{ desc: "x", qty: 1, rate: 5 }] }));
+  win2.localStorage.setItem("offline-invoice-maker-v1-lastBackup", "1700000000000");
+  const first = await S2.migrateInvoiceFromLocalStorage();
+  ok(first === true, "first migrate returns true");
+  const doc = await S2.get("documents", "current");
+  ok(doc && doc.bizName === "Legacy Co", "legacy doc imported into documents/current");
+  const lb = await S2.get("settings", "lastBackup");
+  ok(lb && lb.value === 1700000000000, "legacy lastBackup imported into settings");
+  const second = await S2.migrateInvoiceFromLocalStorage();
+  ok(second === false, "second migrate is a no-op (returns false)");
+  win2.close();
 }

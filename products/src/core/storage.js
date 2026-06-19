@@ -69,8 +69,32 @@
     });
   }
 
+  function migrateInvoiceFromLocalStorage() {
+    return get("meta", "migration-invoice").then(function (m) {
+      if (m && m.done) return false;
+      var didImport = false;
+      try {
+        var raw = localStorage.getItem("offline-invoice-maker-v1");
+        if (raw) {
+          var data = JSON.parse(raw);
+          data.id = "current";
+          didImport = true;
+          // chained puts; resolved below
+          return put("documents", data).then(function () {
+            var lb = localStorage.getItem("offline-invoice-maker-v1-lastBackup");
+            var p = lb ? put("settings", { id: "lastBackup", value: Number(lb) }) : Promise.resolve();
+            return p.then(function () { return put("meta", { id: "migration-invoice", done: true }); })
+                    .then(function () { return true; });
+          });
+        }
+      } catch (e) { /* ignore corrupt legacy data */ }
+      return put("meta", { id: "migration-invoice", done: true }).then(function () { return didImport; });
+    });
+  }
+
   globalThis.PWStorage = {
     DB_NAME: DB_NAME, DB_VERSION: DB_VERSION,
-    openDB: openDB, get: get, put: put, getAll: getAll, del: del
+    openDB: openDB, get: get, put: put, getAll: getAll, del: del,
+    migrateInvoiceFromLocalStorage: migrateInvoiceFromLocalStorage
   };
 })();
