@@ -301,8 +301,6 @@
 
 <script>
 "use strict";
-const STORE_KEY = "offline-invoice-maker-v1";
-const LB_KEY = STORE_KEY + "-lastBackup";
 const $ = (id) => document.getElementById(id);
 
 const defaultState = () => ({
@@ -322,31 +320,27 @@ const defaultState = () => ({
   notes: "Payment due within 14 days. Thank you for your business.",
 });
 
-let state = load();
+let state = defaultState();
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
-  } catch (e) { /* fall through to default */ }
-  return defaultState();
+function applyLoaded(doc) {
+  if (doc) { delete doc.id; state = Object.assign(defaultState(), doc); }
 }
 
 let saveTimer = null;
 function save() {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    flashSaved();
-    const rb = $("recoverBanner"); if (rb) rb.style.display = "none";
-  } catch (e) {
-    $("saveStatus").textContent = "Could not save (storage blocked)";
-  }
+  const rb = $("recoverBanner"); if (rb) rb.style.display = "none";
+  PWStorage.put("documents", Object.assign({ id: "current" }, state)).then(function () {
+    try { flashSaved(); } catch (e) {}
+  }).catch(function () {
+    try { $("saveStatus").textContent = "Could not save (storage blocked)"; } catch (e) {}
+  });
 }
 function flashSaved() {
   const el = $("saveStatus");
+  if (!el) return;
   el.textContent = "Saved";
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { el.textContent = "Auto-saved to this device"; }, 1200);
+  saveTimer = setTimeout(() => { try { el.textContent = "Auto-saved to this device"; } catch (e) {} }, 1200);
 }
 
 function money(n) {
@@ -503,7 +497,7 @@ function init() {
   $("resetBtn").addEventListener("click", () => {
     if (confirm("Clear everything and start fresh? This cannot be undone.")) {
       state = defaultState();
-      localStorage.removeItem(STORE_KEY);
+      PWStorage.del("documents", "current");
       hydrateInputs(); updateLogoUI(); renderLineEditor(); render();
     }
   });
@@ -557,9 +551,10 @@ function setupRecovery() {
       '<button class="x" id="recoverDismiss" type="button" title="Dismiss">&times;</button>' +
     "</span>";
   pb.insertBefore(b, pb.firstChild);
-  let hasData = false;
-  try { hasData = !!localStorage.getItem(STORE_KEY); } catch (e) {}
-  if (!hasData) b.style.display = "";
+  b.style.display = "";
+  PWStorage.get("documents", "current").then(function (d) {
+    try { if (d) b.style.display = "none"; } catch (e) {}
+  }).catch(function () {});
   $("recoverRestore").addEventListener("click", () => $("importInput").click());
   $("recoverDismiss").addEventListener("click", () => { b.style.display = "none"; });
 }
@@ -567,11 +562,10 @@ function setupRecovery() {
 function updateBackupInfo() {
   const el = $("backupInfo");
   if (!el) return;
-  let ts = null;
-  try { ts = localStorage.getItem(LB_KEY); } catch (e) {}
-  el.textContent = ts
-    ? "Last backup: " + new Date(Number(ts)).toLocaleDateString()
-    : "Last backup: never — keep a copy with Export data.";
+  el.textContent = "Last backup: never — keep a copy with Export data.";
+  PWStorage.get("settings", "lastBackup").then(function (rec) {
+    try { if (rec && el) el.textContent = "Last backup: " + new Date(rec.value).toLocaleDateString(); } catch (e) {}
+  }).catch(function () {});
 }
 
 function exportData() {
@@ -582,8 +576,7 @@ function exportData() {
   a.download = (state.docType.toLowerCase()) + "-" + (state.docNumber || "data") + ".json";
   a.click();
   URL.revokeObjectURL(url);
-  try { localStorage.setItem(LB_KEY, String(Date.now())); } catch (e) {}
-  updateBackupInfo();
+  PWStorage.put("settings", { id: "lastBackup", value: Date.now() }).then(function () { try { updateBackupInfo(); } catch (e) {} });
 }
 
 function importData(e) {
@@ -601,6 +594,13 @@ function importData(e) {
 }
 
 init();
+(async function boot() {
+  try {
+    await PWStorage.migrateInvoiceFromLocalStorage();
+    const saved = await PWStorage.get("documents", "current");
+    if (saved) { applyLoaded(saved); hydrateInputs(); updateLogoUI(); renderLineEditor(); render(); }
+  } catch (e) { /* fall back to defaultState already rendered */ }
+})();
 </script>
 <!-- pw:brand -->
 </body>

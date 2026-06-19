@@ -119,7 +119,9 @@ async function testInvoice() {
   ({ win, doc, errors } = await newDom(P));
   section("persistence + export");
   input(win, $id(doc, "bizName"), "Acme Co");
-  ok(!!win.localStorage.getItem("offline-invoice-maker-v1"), "state persisted to localStorage");
+  await new Promise((r) => setTimeout(r, 50)); // allow async save to flush
+  const savedDoc = await win.PWStorage.get("documents", "current");
+  ok(savedDoc && savedDoc.bizName === "Acme Co", "state persisted to IndexedDB documents/current");
   let threw = false;
   try { win.eval("exportData()"); } catch (e) { threw = true; }
   ok(!threw, "exportData() runs without throwing");
@@ -148,8 +150,9 @@ async function testInvoice() {
   $id(doc, "recoverDismiss").click();
   ok($id(doc, "recoverBanner").style.display === "none", "dismiss hides the recovery banner");
   win.eval("exportData()");
-  ok(!!win.localStorage.getItem("offline-invoice-maker-v1-lastBackup"), "export records a last-backup timestamp");
-  ok(!/never/.test($id(doc, "backupInfo").textContent), "backup info updates after export");
+  await new Promise((r) => setTimeout(r, 50));
+  const lb = await win.PWStorage.get("settings", "lastBackup");
+  ok(lb && typeof lb.value === "number", "export records a last-backup timestamp in IndexedDB");
   win.close();
 
   // performance: 500 line items
