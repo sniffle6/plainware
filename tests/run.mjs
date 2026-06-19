@@ -5,6 +5,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "products", "dist");
@@ -29,6 +30,8 @@ async function newDom(product) {
     virtualConsole: vc,
     pretendToBeVisual: true,
     beforeParse(window) {
+      window.indexedDB = new IDBFactory();
+      window.IDBKeyRange = IDBKeyRange;
       window.URL.createObjectURL = () => "blob:stub";
       window.URL.revokeObjectURL = () => {};
       window.print = () => {};
@@ -59,6 +62,7 @@ async function testInvoice() {
   // load + chrome
   let { win, doc, errors, initMs } = await newDom(P);
   section("load");
+  ok(typeof win.indexedDB === "object" && win.indexedDB !== null, "jsdom window has indexedDB");
   ok(errors.length === 0, "no console/script errors on load (" + errors.join(" | ") + ")");
   ok($(doc, ".pw-bar"), "brand bar injected");
   ok($(doc, ".pw-footer") && /Plainware/.test($(doc, ".pw-footer").textContent), "footer shows Plainware");
