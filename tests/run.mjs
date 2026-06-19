@@ -156,6 +156,16 @@ async function testInvoice() {
   ok(lb && typeof lb.value === "number", "export records a last-backup timestamp in IndexedDB");
   win.close();
 
+  // hardening: negative inputs and oversized discount
+  ({ win, doc } = await newDom(P));
+  section("hardening: negative inputs and oversized discount");
+  win.eval("state.items=[{desc:'a',qty:-3,rate:10}]; render();");
+  ok($id(doc, "vSubtotal").textContent === "$0.00", "negative qty floored to 0 (got " + $id(doc, "vSubtotal").textContent + ")");
+  win.eval("state.items=[{desc:'a',qty:1,rate:100}]; state.discount=250; render();");
+  ok($id(doc, "vTotal").textContent === "$0.00", "discount over subtotal still totals $0.00");
+  ok($id(doc, "vDiscountRow").textContent.indexOf("exceeds") !== -1 || $id(doc, "vDiscount").textContent.indexOf("exceeds") !== -1, "shows an 'exceeds subtotal' warning when over-discounted");
+  win.close();
+
   // performance: 500 line items
   ({ win, doc } = await newDom(P));
   section("performance: 500 line items");

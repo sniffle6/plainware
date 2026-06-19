@@ -353,12 +353,14 @@ function money(n) {
 }
 
 function calc() {
-  const subtotal = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-  const discount = Number(state.discount) || 0;
-  const taxable = Math.max(0, subtotal - discount);
+  const subtotal = state.items.reduce((s, it) => s + Math.max(0, Number(it.qty) || 0) * Math.max(0, Number(it.rate) || 0), 0);
+  const rawDiscount = Math.max(0, Number(state.discount) || 0);
+  const overDiscounted = rawDiscount > subtotal;
+  const discount = Math.min(rawDiscount, subtotal);
+  const taxable = subtotal - discount;
   const tax = taxable * ((Number(state.taxPct) || 0) / 100);
   const total = taxable + tax;
-  return { subtotal, discount, tax, total };
+  return { subtotal, discount, tax, total, overDiscounted };
 }
 
 /* ---------- Render the document preview ---------- */
@@ -398,7 +400,8 @@ function render() {
   const c = calc();
   $("vSubtotal").textContent = money(c.subtotal);
   $("vDiscount").textContent = "−" + money(c.discount);
-  $("vDiscountRow").style.display = c.discount > 0 ? "" : "none";
+  $("vDiscountRow").style.display = (c.discount > 0 || c.overDiscounted) ? "" : "none";
+  if (c.overDiscounted) $("vDiscount").textContent = "−" + money(c.discount) + " (exceeds subtotal)";
   $("vTaxLbl").textContent = "Tax (" + (Number(state.taxPct) || 0) + "%)";
   $("vTax").textContent = money(c.tax);
   $("vTaxRow").style.display = (Number(state.taxPct) || 0) > 0 ? "" : "none";
