@@ -611,6 +611,13 @@ init();
   } catch (e) { /* fall back to defaultState already rendered */ }
 })();
 </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+    });
+  }
+</script>
 <!-- pw:brand -->
 </body>
 </html>

@@ -4,7 +4,7 @@
    Reads each product in  products/src/<name>/index.html,
    inlines the shared tokens + brand, and writes a single
    self-contained, offline file to  products/dist/<name>/.
-   Any *.txt (e.g. the customer guide) is copied alongside.
+   Any *.txt, *.webmanifest, *.svg, and sw.js files are copied alongside.
 
    Run from the products/ folder:   node theme/build.mjs
    ============================================================ */
