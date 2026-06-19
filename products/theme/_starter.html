@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Plainware — New Tool</title>
+<!-- pw:tokens -->
+<style>
+  /* Product-specific styles only. Brand + theme tokens come from theme/tokens.css.
+     Use var(--surface), var(--ink), var(--muted), var(--line), var(--accent), etc. */
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:var(--font-sans);background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;}
+  .app{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:340px 1fr;gap:24px;}
+  @media(max-width:980px){.app{grid-template-columns:1fr;}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .panel-head h1{font-size:16px;margin:0;}
+  .panel-head .badge{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:999px;font-weight:600;}
+  .panel-body{padding:18px;}
+
+  /* Any printable "document" pins white-paper colors so it stays correct in dark mode. */
+  .doc{
+    --bg:#fff; --surface:#fff; --surface-2:#f8fafa; --ink:#1c2333; --muted:#6b7280;
+    --line:#e4e7ec; --accent:#2f6f6b; --accent-ink:#fff; --accent-soft:#e8f1f0;
+    background:#fff;color:#1c2333;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:40px 44px;min-height:520px;
+  }
+  @media print{ body{background:#fff;} .app{display:block;max-width:none;padding:0;} .no-print{display:none !important;} .doc{border:none;box-shadow:none;padding:0;} @page{margin:18mm;} }
+</style>
+</head>
+<!-- data-product shows next to the Plainware logo in the brand bar -->
+<body data-product="New Tool">
+<div class="app">
+  <aside class="panel no-print">
+    <div class="panel-head"><h1>New Tool</h1><span class="badge">100% offline</span></div>
+    <div class="panel-body">
+      <!-- controls go here -->
+    </div>
+  </aside>
+  <main>
+    <section class="doc" id="doc">
+      <!-- printable output goes here -->
+    </section>
+  </main>
+</div>
+<script>
+"use strict";
+/* Tool logic here. Persist with localStorage. Make NO network requests — keep it offline. */
+</script>
+<!-- pw:brand -->
+</body>
+</html>

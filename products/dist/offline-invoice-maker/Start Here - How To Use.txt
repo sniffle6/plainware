@@ -1,0 +1,43 @@
+OFFLINE INVOICE & ESTIMATE MAKER
+================================
+
+Thank you for your purchase! This is a one-time-purchase tool. It is yours forever,
+works without internet, and never sends your data anywhere.
+
+HOW TO USE
+----------
+1. Double-click "index.html". It opens in your web browser (Chrome, Edge, Safari,
+   Firefox — any of them). That's it. No install, no account, no internet needed.
+
+2. Fill in the panel on the left:
+   - Choose Invoice, Estimate, or Quote at the top.
+   - Add your business name, logo, and contact info (logo is optional).
+   - Add who it's for under "Bill to".
+   - Add your line items, quantities, and rates. Totals calculate automatically.
+   - Set tax %, a discount, and notes/terms if you want.
+
+3. Click "Download / Print PDF". In the print dialog, choose "Save as PDF" as the
+   destination. You now have a clean, professional PDF to send to your client.
+
+SAVING YOUR WORK
+----------------
+- Everything auto-saves in your browser on THIS device automatically.
+- To move a job to another computer, or to back it up, click "Export data" — it
+  saves a small file. Use "Import data" to load it back later or elsewhere.
+
+PRIVACY
+-------
+This tool runs entirely on your computer. Your client and business information is
+never uploaded, tracked, or shared. There is no server. You can even disconnect
+from the internet and it still works perfectly.
+
+TIPS
+----
+- Bookmark index.html in your browser for one-click access.
+- Keep one exported file per client as a reusable starting point.
+- The number field auto-increments nothing — just bump "0001" to "0002" yourself
+  so each document has its own number.
+
+Questions or issues? Reply to your purchase receipt.
+
+Enjoy — and thanks for supporting an independent tool instead of a subscription.

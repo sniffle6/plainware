@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offline Invoice &amp; Estimate Maker</title>
+<style>
+/* ============================================================
+   PLAINWARE — shared design tokens (single source of truth)
+
+   Edit values here, then run:   node theme/build.mjs
+   Every product re-inlines these tokens and stays a single,
+   self-contained, offline file. To add a theme, add a new
+   [data-theme="name"] block below and the apps pick it up.
+   ============================================================ */
+:root{
+  /* brand */
+  --pw-brand:#2f6f6b;
+  --pw-brand-ink:#ffffff;
+
+  /* surfaces & text — light theme (default) */
+  --bg:#f4f5f7;
+  --surface:#ffffff;
+  --surface-2:#f8fafa;
+  --ink:#1c2333;
+  --muted:#6b7280;
+  --line:#e4e7ec;
+
+  /* accent */
+  --accent:var(--pw-brand);
+  --accent-ink:#ffffff;
+  --accent-soft:#e8f1f0;
+  --accent-line:#cfe3e1;
+
+  /* feedback */
+  --danger:#b42318;
+  --danger-soft:#f3c6c1;
+
+  /* elevation & geometry */
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10);
+  --radius:10px;
+
+  /* type */
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+
+[data-theme="dark"]{
+  --bg:#0f1417;
+  --surface:#161c20;
+  --surface-2:#1d262b;
+  --ink:#e7edf0;
+  --muted:#94a3aa;
+  --line:#2a343a;
+  --accent:#56b9b1;
+  --accent-ink:#04201d;
+  --accent-soft:#143230;
+  --accent-line:#1f4a46;
+  --danger:#ff7062;
+  --danger-soft:#3a2422;
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.40);
+}
+
+/* ---- Plainware brand chrome (shared across every product) ---- */
+.pw-bar{max-width:1180px;margin:0 auto;padding:16px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.pw-brand{display:flex;align-items:center;gap:9px;min-width:0;}
+.pw-brand svg{display:block;flex:0 0 auto;}
+.pw-wordmark{font-weight:800;font-size:15px;letter-spacing:.2px;color:var(--ink);}
+.pw-sep{color:var(--line);font-weight:400;}
+.pw-prod{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pw-theme-toggle{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .12s,border-color .12s;}
+.pw-theme-toggle:hover{color:var(--ink);border-color:var(--accent-line);}
+.pw-footer{max-width:1180px;margin:10px auto 0;padding:16px 24px 30px;text-align:center;font-size:11px;color:var(--muted);line-height:1.6;}
+.pw-footer strong{color:var(--accent);font-weight:700;}
+
+/* recovery / data-loss safeguard banner (shared) */
+.pw-recover{margin:0 0 14px;padding:10px 12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--radius);font-size:12px;line-height:1.45;color:var(--ink);display:flex;gap:8px;align-items:flex-start;}
+.pw-recover .pw-recover-actions{margin-left:auto;display:flex;gap:6px;flex:0 0 auto;}
+.pw-recover button{font:inherit;font-size:12px;font-weight:600;border-radius:6px;padding:4px 9px;cursor:pointer;border:1px solid var(--accent-line);background:var(--surface);color:var(--ink);}
+.pw-recover button:hover{border-color:var(--accent);}
+.pw-recover button.x{border:none;background:transparent;color:var(--muted);font-size:15px;padding:0 4px;}
+@media print{ .pw-bar,.pw-footer,.pw-recover{display:none !important;} }
+
+</style>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 360px 1fr; gap: 24px; }
+  @media (max-width: 980px) { .app { grid-template-columns: 1fr; } }
+
+  /* ---------- Controls panel ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .panel-head { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .panel-head h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+  .panel-head .badge { font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  .panel-body { padding: 18px; }
+  .group { margin-bottom: 18px; }
+  .group > label.section { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  input, textarea, select {
+    width: 100%; padding: 9px 10px; font-size: 14px; font-family: inherit; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; outline: none; transition: border-color .12s, box-shadow .12s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea { resize: vertical; min-height: 56px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: background .12s, border-color .12s, transform .02s;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.primary:hover { background: #285e5a; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--danger); border-color: #f3c6c1; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .logo-drop { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; text-align: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+  .logo-drop img { max-height: 54px; max-width: 100%; display: block; margin: 0 auto 6px; }
+
+  /* ---------- Document preview ---------- */
+  .doc-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .doc-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .doc {
+    /* the printable document always uses white-paper colors, even in dark mode */
+    --bg:#fff; --surface:#fff; --surface-2:#f8fafa; --ink:#1c2333; --muted:#6b7280;
+    --line:#e4e7ec; --accent:#2f6f6b; --accent-ink:#fff; --accent-soft:#e8f1f0;
+    background:#fff; color:#1c2333;
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 40px 44px; min-height: 600px;
+  }
+  .doc-top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+  .doc-brand img { max-height: 70px; max-width: 220px; margin-bottom: 8px; }
+  .doc-brand .biz-name { font-size: 20px; font-weight: 700; }
+  .doc-brand .biz-meta { font-size: 12px; color: var(--muted); white-space: pre-line; margin-top: 4px; }
+  .doc-title { text-align: right; }
+  .doc-title .t { font-size: 30px; font-weight: 800; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+  .doc-title .num { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .doc-parties { display: flex; justify-content: space-between; gap: 24px; margin: 28px 0 18px; }
+  .doc-parties .block .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .doc-parties .block .val { font-size: 13px; white-space: pre-line; }
+  .doc-dates { text-align: right; font-size: 12px; }
+  .doc-dates div { margin-bottom: 3px; }
+  .doc-dates .k { color: var(--muted); display: inline-block; min-width: 84px; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  table.items th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 2px solid var(--accent); padding: 8px 6px; }
+  table.items th.num, table.items td.num { text-align: right; }
+  table.items td { padding: 9px 6px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: top; }
+  table.items td .desc-main { font-weight: 600; }
+  .totals { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .totals table { width: 280px; }
+  .totals td { padding: 5px 6px; font-size: 13px; }
+  .totals td.k { color: var(--muted); }
+  .totals td.v { text-align: right; }
+  .totals tr.grand td { font-size: 17px; font-weight: 800; border-top: 2px solid var(--accent); padding-top: 10px; }
+  .doc-notes { margin-top: 28px; font-size: 12px; color: var(--ink); }
+  .doc-notes .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+  .doc-notes .val { white-space: pre-line; color: var(--muted); }
+  .doc-foot { margin-top: 36px; text-align: center; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+
+  .line-editor { margin-top: 6px; }
+  .line-item { display: grid; grid-template-columns: 1fr 64px 88px 30px; gap: 6px; align-items: start; margin-bottom: 6px; }
+  .line-item input { padding: 7px 8px; font-size: 13px; }
+  .line-item .x { border: none; background: transparent; color: var(--danger); cursor: pointer; font-size: 18px; line-height: 1; padding-top: 6px; }
+  .line-head { display: grid; grid-template-columns: 1fr 64px 88px 30px; gap: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+
+  .savebar { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* ---------- Print ---------- */
+  @media print {
+    body { background: #fff; }
+    .app { display: block; max-width: none; padding: 0; }
+    .no-print { display: none !important; }
+    .doc { border: none; box-shadow: none; border-radius: 0; padding: 0; min-height: 0; }
+    @page { margin: 18mm; }
+  }
+</style>
+</head>
+<body data-product="Invoice &amp; Estimate Maker">
+<div class="app">
+
+  <!-- ============ CONTROLS ============ -->
+  <aside class="panel no-print">
+    <div class="panel-head">
+      <h1>Invoice &amp; Estimate Maker</h1>
+      <span class="badge">100% offline</span>
+    </div>
+    <div class="panel-body">
+
+      <div class="group">
+        <label class="section">Document</label>
+        <div class="row2">
+          <div class="field">
+            <label>Type</label>
+            <select id="docType">
+              <option value="INVOICE">Invoice</option>
+              <option value="ESTIMATE">Estimate</option>
+              <option value="QUOTE">Quote</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Number</label>
+            <input id="docNumber" placeholder="0001" />
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Date</label>
+            <input id="docDate" type="date" />
+          </div>
+          <div class="field">
+            <label>Due / Valid until</label>
+            <input id="docDue" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Currency</label>
+          <select id="currency">
+            <option value="$">$ USD</option>
+            <option value="£">£ GBP</option>
+            <option value="€">€ EUR</option>
+            <option value="C$">C$ CAD</option>
+            <option value="A$">A$ AUD</option>
+            <option value="₹">₹ INR</option>
+            <option value="">No symbol</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="section">Your business</label>
+        <div class="logo-drop" id="logoDrop">
+          <div id="logoPlaceholder">+ Add logo (optional)</div>
+        </div>
+        <input id="logoInput" type="file" accept="image/*" style="display:none" />
+        <div class="hint">Stored only on this device.</div>
+        <div class="field" style="margin-top:10px">
+          <label>Business name</label>
+          <input id="bizName" placeholder="Your Business LLC" />
+        </div>
+        <div class="field">
+          <label>Address / contact</label>
+          <textarea id="bizMeta" placeholder="123 Main St&#10;City, ST 00000&#10;you@email.com · (555) 555-5555"></textarea>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="section">Bill to</label>
+        <div class="field">
+          <label>Client name</label>
+          <input id="clientName" placeholder="Client name" />
+        </div>
+        <div class="field">
+          <label>Client address / details</label>
+          <textarea id="clientMeta" placeholder="Client company&#10;Address&#10;email"></textarea>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="section">Line items</label>
+        <div class="line-head">
+          <div>Description</div><div>Qty</div><div>Rate</div><div></div>
+        </div>
+        <div id="lineEditor" class="line-editor"></div>
+        <button class="btn ghost" id="addLine" style="margin-top:6px">+ Add line</button>
+      </div>
+
+      <div class="group">
+        <label class="section">Adjustments</label>
+        <div class="row2">
+          <div class="field">
+            <label>Tax %</label>
+            <input id="taxPct" type="number" step="0.01" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label>Discount</label>
+            <input id="discount" type="number" step="0.01" min="0" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="section">Notes / terms</label>
+        <div class="field">
+          <textarea id="notes" placeholder="Payment due within 14 days. Thank you for your business."></textarea>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="btn-row">
+          <button class="btn primary" id="printBtn">Download / Print PDF</button>
+          <button class="btn" id="exportBtn">Export data</button>
+          <button class="btn" id="importBtn">Import data</button>
+          <input id="importInput" type="file" accept="application/json" style="display:none" />
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn danger ghost" id="resetBtn">Reset all</button>
+        </div>
+        <div class="savebar" style="margin-top:12px"><span class="dot"></span><span id="saveStatus">Auto-saved to this device</span></div>
+        <div class="hint" id="backupInfo"></div>
+        <div class="hint">Your data is stored only in this browser. Use <strong>Export data</strong> to keep a backup you own. No account, no internet — nothing leaves your computer. For a PDF, choose “Save as PDF” in the print dialog.</div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ============ PREVIEW ============ -->
+  <main class="doc-wrap">
+    <div class="doc-toolbar no-print">
+      <span class="hint">Live preview — this is exactly what prints.</span>
+    </div>
+    <section class="doc" id="doc">
+      <div class="doc-top">
+        <div class="doc-brand">
+          <div id="docLogoWrap"></div>
+          <div class="biz-name" id="vBizName">Your Business LLC</div>
+          <div class="biz-meta" id="vBizMeta"></div>
+        </div>
+        <div class="doc-title">
+          <div class="t" id="vDocType">INVOICE</div>
+          <div class="num" id="vDocNumber"></div>
+        </div>
+      </div>
+
+      <div class="doc-parties">
+        <div class="block">
+          <div class="lbl" id="vBillToLbl">Bill to</div>
+          <div class="val" id="vClient"></div>
+        </div>
+        <div class="doc-dates">
+          <div><span class="k" id="vDateLbl">Date:</span> <span id="vDate"></span></div>
+          <div><span class="k" id="vDueLbl">Due:</span> <span id="vDue"></span></div>
+        </div>
+      </div>
+
+      <table class="items">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th class="num">Qty</th>
+            <th class="num">Rate</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="vItems"></tbody>
+      </table>
+
+      <div class="totals">
+        <table>
+          <tr><td class="k">Subtotal</td><td class="v" id="vSubtotal"></td></tr>
+          <tr id="vDiscountRow"><td class="k">Discount</td><td class="v" id="vDiscount"></td></tr>
+          <tr id="vTaxRow"><td class="k" id="vTaxLbl">Tax</td><td class="v" id="vTax"></td></tr>
+          <tr class="grand"><td class="k">Total</td><td class="v" id="vTotal"></td></tr>
+        </table>
+      </div>
+
+      <div class="doc-notes" id="vNotesWrap">
+        <div class="lbl">Notes</div>
+        <div class="val" id="vNotes"></div>
+      </div>
+
+      <div class="doc-foot" id="vFoot">Thank you for your business.</div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const STORE_KEY = "offline-invoice-maker-v1";
+const LB_KEY = STORE_KEY + "-lastBackup";
+const $ = (id) => document.getElementById(id);
+
+const defaultState = () => ({
+  docType: "INVOICE",
+  docNumber: "0001",
+  docDate: "",
+  docDue: "",
+  currency: "$",
+  logo: "",
+  bizName: "Your Business LLC",
+  bizMeta: "123 Main St\nCity, ST 00000\nyou@email.com · (555) 555-5555",
+  clientName: "",
+  clientMeta: "",
+  items: [{ desc: "", qty: 1, rate: 0 }],
+  taxPct: 0,
+  discount: 0,
+  notes: "Payment due within 14 days. Thank you for your business.",
+});
+
+let state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch (e) { /* fall through to default */ }
+  return defaultState();
+}
+
+let saveTimer = null;
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    flashSaved();
+    const rb = $("recoverBanner"); if (rb) rb.style.display = "none";
+  } catch (e) {
+    $("saveStatus").textContent = "Could not save (storage blocked)";
+  }
+}
+function flashSaved() {
+  const el = $("saveStatus");
+  el.textContent = "Saved";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { el.textContent = "Auto-saved to this device"; }, 1200);
+}
+
+function money(n) {
+  const v = (Number(n) || 0).toFixed(2);
+  const sym = state.currency || "";
+  return sym + v.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function calc() {
+  const subtotal = state.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+  const discount = Number(state.discount) || 0;
+  const taxable = Math.max(0, subtotal - discount);
+  const tax = taxable * ((Number(state.taxPct) || 0) / 100);
+  const total = taxable + tax;
+  return { subtotal, discount, tax, total };
+}
+
+/* ---------- Render the document preview ---------- */
+function render() {
+  const t = state.docType;
+  $("vDocType").textContent = t;
+  $("vDocNumber").textContent = state.docNumber ? "#" + state.docNumber : "";
+  $("vBizName").textContent = state.bizName || "";
+  $("vBizMeta").textContent = state.bizMeta || "";
+  $("vClient").textContent = [state.clientName, state.clientMeta].filter(Boolean).join("\n");
+
+  const isInvoice = t === "INVOICE";
+  $("vDateLbl").textContent = "Date:";
+  $("vDueLbl").textContent = isInvoice ? "Due:" : "Valid until:";
+  $("vBillToLbl").textContent = isInvoice ? "Bill to" : "Prepared for";
+  $("vDate").textContent = fmtDate(state.docDate);
+  $("vDue").textContent = fmtDate(state.docDue);
+
+  // logo
+  const lw = $("docLogoWrap");
+  lw.innerHTML = state.logo ? `<img src="${state.logo}" alt="logo" />` : "";
+
+  // items
+  const tb = $("vItems");
+  tb.innerHTML = "";
+  state.items.forEach((it) => {
+    const amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td><span class="desc-main">${escapeHtml(it.desc || "")}</span></td>` +
+      `<td class="num">${Number(it.qty) || 0}</td>` +
+      `<td class="num">${money(it.rate)}</td>` +
+      `<td class="num">${money(amt)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  const c = calc();
+  $("vSubtotal").textContent = money(c.subtotal);
+  $("vDiscount").textContent = "−" + money(c.discount);
+  $("vDiscountRow").style.display = c.discount > 0 ? "" : "none";
+  $("vTaxLbl").textContent = "Tax (" + (Number(state.taxPct) || 0) + "%)";
+  $("vTax").textContent = money(c.tax);
+  $("vTaxRow").style.display = (Number(state.taxPct) || 0) > 0 ? "" : "none";
+  $("vTotal").textContent = money(c.total);
+
+  $("vNotes").textContent = state.notes || "";
+  $("vNotesWrap").style.display = state.notes ? "" : "none";
+}
+
+function fmtDate(s) {
+  if (!s) return "—";
+  const d = new Date(s + "T00:00:00");
+  if (isNaN(d)) return s;
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- Line item editor ---------- */
+function renderLineEditor() {
+  const wrap = $("lineEditor");
+  wrap.innerHTML = "";
+  state.items.forEach((it, i) => {
+    const row = document.createElement("div");
+    row.className = "line-item";
+    row.innerHTML =
+      `<input data-i="${i}" data-k="desc" placeholder="Description of work / item" value="${escapeHtml(it.desc || "")}" />` +
+      `<input data-i="${i}" data-k="qty" type="number" step="any" min="0" value="${it.qty}" />` +
+      `<input data-i="${i}" data-k="rate" type="number" step="any" min="0" value="${it.rate}" />` +
+      `<button class="x" data-del="${i}" title="Remove">×</button>`;
+    wrap.appendChild(row);
+  });
+}
+
+/* ---------- Wiring ---------- */
+function bindField(id, key, isNumber) {
+  const el = $(id);
+  el.value = state[key];
+  el.addEventListener("input", () => {
+    state[key] = isNumber ? el.value : el.value;
+    render();
+    save();
+  });
+}
+
+function init() {
+  setupRecovery();
+  // simple fields
+  [["docNumber","docNumber"],["bizName","bizName"],["bizMeta","bizMeta"],
+   ["clientName","clientName"],["clientMeta","clientMeta"],["notes","notes"],
+   ["docDate","docDate"],["docDue","docDue"]].forEach(([id,k]) => bindField(id,k));
+
+  ["taxPct","discount"].forEach((k) => bindField(k,k,true));
+
+  $("docType").value = state.docType;
+  $("docType").addEventListener("change", () => { state.docType = $("docType").value; render(); save(); });
+
+  $("currency").value = state.currency;
+  $("currency").addEventListener("change", () => { state.currency = $("currency").value; render(); save(); });
+
+  // line edits (delegated)
+  $("lineEditor").addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.i !== undefined) {
+      const i = +t.dataset.i, k = t.dataset.k;
+      state.items[i][k] = (k === "desc") ? t.value : t.value;
+      render(); save();
+    }
+  });
+  $("lineEditor").addEventListener("click", (e) => {
+    if (e.target.dataset.del !== undefined) {
+      const i = +e.target.dataset.del;
+      state.items.splice(i, 1);
+      if (state.items.length === 0) state.items.push({ desc:"", qty:1, rate:0 });
+      renderLineEditor(); render(); save();
+    }
+  });
+  $("addLine").addEventListener("click", () => {
+    state.items.push({ desc:"", qty:1, rate:0 });
+    renderLineEditor(); render(); save();
+  });
+
+  // logo
+  $("logoDrop").addEventListener("click", () => $("logoInput").click());
+  $("logoInput").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { state.logo = r.result; updateLogoUI(); render(); save(); };
+    r.readAsDataURL(f);
+  });
+
+  // actions
+  $("printBtn").addEventListener("click", () => window.print());
+  $("exportBtn").addEventListener("click", exportData);
+  $("importBtn").addEventListener("click", () => $("importInput").click());
+  $("importInput").addEventListener("change", importData);
+  $("resetBtn").addEventListener("click", () => {
+    if (confirm("Clear everything and start fresh? This cannot be undone.")) {
+      state = defaultState();
+      localStorage.removeItem(STORE_KEY);
+      hydrateInputs(); updateLogoUI(); renderLineEditor(); render();
+    }
+  });
+
+  updateLogoUI();
+  renderLineEditor();
+  render();
+  updateBackupInfo();
+}
+
+function updateLogoUI() {
+  const ph = $("logoPlaceholder");
+  const drop = $("logoDrop");
+  drop.querySelectorAll("img").forEach(n => n.remove());
+  if (state.logo) {
+    const img = document.createElement("img");
+    img.src = state.logo;
+    drop.insertBefore(img, ph);
+    ph.textContent = "Change logo";
+  } else {
+    ph.textContent = "+ Add logo (optional)";
+  }
+}
+
+function hydrateInputs() {
+  $("docType").value = state.docType;
+  $("docNumber").value = state.docNumber;
+  $("docDate").value = state.docDate;
+  $("docDue").value = state.docDue;
+  $("currency").value = state.currency;
+  $("bizName").value = state.bizName;
+  $("bizMeta").value = state.bizMeta;
+  $("clientName").value = state.clientName;
+  $("clientMeta").value = state.clientMeta;
+  $("taxPct").value = state.taxPct;
+  $("discount").value = state.discount;
+  $("notes").value = state.notes;
+}
+
+function setupRecovery() {
+  const pb = document.querySelector(".panel-body");
+  if (!pb) return;
+  const b = document.createElement("div");
+  b.className = "pw-recover";
+  b.id = "recoverBanner";
+  b.style.display = "none";
+  b.innerHTML =
+    "<span>No saved data here yet. If you moved or renamed this file, your earlier work is safe — just restore your backup.</span>" +
+    '<span class="pw-recover-actions">' +
+      '<button id="recoverRestore" type="button">Restore backup</button>' +
+      '<button class="x" id="recoverDismiss" type="button" title="Dismiss">&times;</button>' +
+    "</span>";
+  pb.insertBefore(b, pb.firstChild);
+  let hasData = false;
+  try { hasData = !!localStorage.getItem(STORE_KEY); } catch (e) {}
+  if (!hasData) b.style.display = "";
+  $("recoverRestore").addEventListener("click", () => $("importInput").click());
+  $("recoverDismiss").addEventListener("click", () => { b.style.display = "none"; });
+}
+
+function updateBackupInfo() {
+  const el = $("backupInfo");
+  if (!el) return;
+  let ts = null;
+  try { ts = localStorage.getItem(LB_KEY); } catch (e) {}
+  el.textContent = ts
+    ? "Last backup: " + new Date(Number(ts)).toLocaleDateString()
+    : "Last backup: never — keep a copy with Export data.";
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (state.docType.toLowerCase()) + "-" + (state.docNumber || "data") + ".json";
+  a.click();
+  URL.revokeObjectURL(url);
+  try { localStorage.setItem(LB_KEY, String(Date.now())); } catch (e) {}
+  updateBackupInfo();
+}
+
+function importData(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      state = Object.assign(defaultState(), JSON.parse(r.result));
+      hydrateInputs(); updateLogoUI(); renderLineEditor(); render(); save(); updateBackupInfo();
+    } catch (err) { alert("That file could not be read as saved data."); }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+}
+
+init();
+</script>
+<script>
+/* ============================================================
+   PLAINWARE — shared brand + theme behavior (single source).
+   Injected into every product by theme/build.mjs.
+
+   To rename the whole catalog, change PW_BRAND below.
+   To reword the footer line, change PW_TAGLINE below.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var PW_BRAND   = "Plainware";
+  var PW_TAGLINE = "Your data stays on your computer — nobody else's. One payment, no subscriptions, no accounts.";
+  var THEME_KEY  = "pw-theme";
+
+  function logoSVG() {
+    return '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<rect x="2" y="2" width="20" height="20" rx="5" fill="var(--accent)"/>' +
+      '<rect x="6.5" y="7"  width="11" height="2.2" rx="1.1" fill="var(--accent-ink)"/>' +
+      '<rect x="6.5" y="11" width="11" height="2.2" rx="1.1" fill="var(--accent-ink)" opacity=".75"/>' +
+      '<rect x="6.5" y="15" width="7"  height="2.2" rx="1.1" fill="var(--accent-ink)" opacity=".5"/>' +
+      '</svg>';
+  }
+
+  function getTheme() {
+    try { return localStorage.getItem(THEME_KEY) || "light"; } catch (e) { return "light"; }
+  }
+  function applyTheme(t) { document.documentElement.setAttribute("data-theme", t); }
+  function setTheme(t) {
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    applyTheme(t); updateToggle(t);
+  }
+  function updateToggle(t) {
+    var b = document.getElementById("pwThemeToggle");
+    if (b) { b.textContent = (t === "dark" ? "☀ Light" : "☾ Dark"); b.setAttribute("aria-pressed", t === "dark"); }
+  }
+
+  function build() {
+    if (document.querySelector(".pw-bar")) return; // idempotent
+
+    var product = document.body.getAttribute("data-product") || "";
+
+    var bar = document.createElement("div");
+    bar.className = "pw-bar no-print";
+    bar.innerHTML =
+      '<div class="pw-brand">' + logoSVG() +
+        '<span class="pw-wordmark">' + PW_BRAND + '</span>' +
+        (product ? '<span class="pw-sep">/</span><span class="pw-prod">' + product + '</span>' : '') +
+      '</div>' +
+      '<button class="pw-theme-toggle" id="pwThemeToggle" type="button"></button>';
+    document.body.insertBefore(bar, document.body.firstChild);
+
+    var foot = document.createElement("div");
+    foot.className = "pw-footer no-print";
+    foot.innerHTML = '<strong>' + PW_BRAND + '</strong> &middot; ' + PW_TAGLINE;
+    document.body.appendChild(foot);
+
+    document.getElementById("pwThemeToggle").addEventListener("click", function () {
+      setTheme(getTheme() === "dark" ? "light" : "dark");
+    });
+    updateToggle(getTheme());
+  }
+
+  applyTheme(getTheme()); // set theme early to avoid a flash
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
+  else build();
+})();
+
+</script>
+</body>
+</html>

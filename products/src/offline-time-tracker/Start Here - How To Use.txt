@@ -1,0 +1,43 @@
+OFFLINE TIME TRACKER & TIMESHEET
+================================
+
+Thank you for your purchase! This tool tracks your billable hours, works fully
+offline, and keeps every bit of data on your own computer.
+
+HOW TO USE
+----------
+1. Double-click "index.html" to open it in your browser. No install, no account,
+   no internet required.
+
+2. Add a project (bottom-left): name it, add the client and your hourly rate, pick
+   a color. You can add as many projects/clients as you like.
+
+3. Track time two ways:
+   - LIVE TIMER: pick a project, click Start. Click Stop when done — the time is
+     logged automatically.
+   - MANUAL: enter a date, hours/minutes, and a note, then "Add entry."
+
+4. The weekly timesheet on the right fills in automatically and calculates your
+   billable amount from each project's rate. Use Prev/Next to move between weeks.
+
+5. Click "Print timesheet" and choose "Save as PDF" to send a clean timesheet to
+   a client.
+
+SEND HOURS TO YOUR INVOICE
+--------------------------
+Click "Export CSV" to download the current week's hours, rates, and amounts as a
+spreadsheet — drop those straight into your invoice. (Pairs perfectly with the
+Offline Invoice & Estimate Maker.)
+
+BACKUP / MOVE DEVICES
+---------------------
+Your data auto-saves in this browser on this device. Click "Backup" to save a file
+you can keep safe or move to another computer; use "Restore" to load it back.
+
+PRIVACY
+-------
+Everything runs on your machine. No server, no tracking, no uploads. Works with the
+internet completely disconnected.
+
+Questions? Reply to your purchase receipt. Thanks for supporting an independent,
+no-subscription tool!

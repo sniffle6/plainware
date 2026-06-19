@@ -1,0 +1,75 @@
+/* ============================================================
+   PLAINWARE — shared design tokens (single source of truth)
+
+   Edit values here, then run:   node theme/build.mjs
+   Every product re-inlines these tokens and stays a single,
+   self-contained, offline file. To add a theme, add a new
+   [data-theme="name"] block below and the apps pick it up.
+   ============================================================ */
+:root{
+  /* brand */
+  --pw-brand:#2f6f6b;
+  --pw-brand-ink:#ffffff;
+
+  /* surfaces & text — light theme (default) */
+  --bg:#f4f5f7;
+  --surface:#ffffff;
+  --surface-2:#f8fafa;
+  --ink:#1c2333;
+  --muted:#6b7280;
+  --line:#e4e7ec;
+
+  /* accent */
+  --accent:var(--pw-brand);
+  --accent-ink:#ffffff;
+  --accent-soft:#e8f1f0;
+  --accent-line:#cfe3e1;
+
+  /* feedback */
+  --danger:#b42318;
+  --danger-soft:#f3c6c1;
+
+  /* elevation & geometry */
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10);
+  --radius:10px;
+
+  /* type */
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+
+[data-theme="dark"]{
+  --bg:#0f1417;
+  --surface:#161c20;
+  --surface-2:#1d262b;
+  --ink:#e7edf0;
+  --muted:#94a3aa;
+  --line:#2a343a;
+  --accent:#56b9b1;
+  --accent-ink:#04201d;
+  --accent-soft:#143230;
+  --accent-line:#1f4a46;
+  --danger:#ff7062;
+  --danger-soft:#3a2422;
+  --shadow:0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.40);
+}
+
+/* ---- Plainware brand chrome (shared across every product) ---- */
+.pw-bar{max-width:1180px;margin:0 auto;padding:16px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.pw-brand{display:flex;align-items:center;gap:9px;min-width:0;}
+.pw-brand svg{display:block;flex:0 0 auto;}
+.pw-wordmark{font-weight:800;font-size:15px;letter-spacing:.2px;color:var(--ink);}
+.pw-sep{color:var(--line);font-weight:400;}
+.pw-prod{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pw-theme-toggle{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:color .12s,border-color .12s;}
+.pw-theme-toggle:hover{color:var(--ink);border-color:var(--accent-line);}
+.pw-footer{max-width:1180px;margin:10px auto 0;padding:16px 24px 30px;text-align:center;font-size:11px;color:var(--muted);line-height:1.6;}
+.pw-footer strong{color:var(--accent);font-weight:700;}
+
+/* recovery / data-loss safeguard banner (shared) */
+.pw-recover{margin:0 0 14px;padding:10px 12px;border:1px solid var(--accent-line);background:var(--accent-soft);border-radius:var(--radius);font-size:12px;line-height:1.45;color:var(--ink);display:flex;gap:8px;align-items:flex-start;}
+.pw-recover .pw-recover-actions{margin-left:auto;display:flex;gap:6px;flex:0 0 auto;}
+.pw-recover button{font:inherit;font-size:12px;font-weight:600;border-radius:6px;padding:4px 9px;cursor:pointer;border:1px solid var(--accent-line);background:var(--surface);color:var(--ink);}
+.pw-recover button:hover{border-color:var(--accent);}
+.pw-recover button.x{border:none;background:transparent;color:var(--muted);font-size:15px;padding:0 4px;}
+@media print{ .pw-bar,.pw-footer,.pw-recover{display:none !important;} }

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offline Time Tracker &amp; Timesheet</title>
+<!-- pw:tokens -->
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;}
+  .app{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:340px 1fr;gap:24px;}
+  @media(max-width:980px){.app{grid-template-columns:1fr;}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+  .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .panel-head h1{font-size:16px;margin:0;letter-spacing:.2px;}
+  .panel-head .badge{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:999px;font-weight:600;}
+  .panel-body{padding:18px;}
+  .group{margin-bottom:18px;}
+  .group>label.section{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:8px;}
+  .field{margin-bottom:10px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;}
+  input,textarea,select{width:100%;padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:8px;outline:none;transition:border-color .12s,box-shadow .12s;}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 70px 70px;gap:8px;}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;
+    font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .12s,border-color .12s,transform .02s;}
+  .btn:hover{background:var(--surface-2);}
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+  .btn.primary:hover{background:#285e5a;}
+  .btn.ghost{background:transparent;}
+  .btn.danger{color:var(--danger);border-color:#f3c6c1;}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;}
+
+  /* timer */
+  .timer-box{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius);padding:16px;text-align:center;}
+  .timer-display{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;color:var(--accent);margin:6px 0 12px;}
+  .timer-proj{font-size:13px;color:var(--muted);min-height:18px;}
+
+  /* projects */
+  .proj{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;}
+  .proj .swatch{width:12px;height:12px;border-radius:3px;flex:0 0 auto;}
+  .proj .pinfo{flex:1;min-width:0;}
+  .proj .pname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .proj .pmeta{font-size:11px;color:var(--muted);}
+  .proj .x{border:none;background:transparent;color:var(--danger);cursor:pointer;font-size:16px;}
+
+  /* sheet */
+  .sheet-wrap{display:flex;flex-direction:column;gap:14px;}
+  .sheet-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;}
+  .weeknav{display:flex;gap:8px;align-items:center;}
+  .weeknav .wlabel{font-size:13px;font-weight:600;min-width:200px;text-align:center;}
+  .sheet{
+    /* the printable timesheet always uses white-paper colors, even in dark mode */
+    --bg:#fff; --surface:#fff; --surface-2:#f8fafa; --ink:#1c2333; --muted:#6b7280;
+    --line:#e4e7ec; --accent:#2f6f6b; --accent-ink:#fff; --accent-soft:#e8f1f0;
+    background:#fff;color:#1c2333;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 30px;min-height:520px;}
+  .sheet h2{font-size:20px;margin:0 0 2px;}
+  .sheet .sub{font-size:12px;color:var(--muted);margin-bottom:18px;}
+  table.t{width:100%;border-collapse:collapse;}
+  table.t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--accent);padding:8px 6px;}
+  table.t th.num,table.t td.num{text-align:right;}
+  table.t td{padding:9px 6px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top;}
+  .daygroup-head td{background:var(--surface-2);font-weight:700;font-size:12px;color:var(--ink);text-transform:uppercase;letter-spacing:.04em;}
+  .ent-note{color:var(--muted);font-size:12px;}
+  .swatch-inline{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle;}
+  .row-actions button{border:none;background:transparent;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 4px;}
+  .row-actions button:hover{color:var(--danger);}
+  .totals{display:flex;justify-content:flex-end;margin-top:18px;}
+  .totals table{width:300px;}
+  .totals td{padding:5px 6px;font-size:13px;}
+  .totals td.k{color:var(--muted);}
+  .totals td.v{text-align:right;font-variant-numeric:tabular-nums;}
+  .totals tr.grand td{font-size:17px;font-weight:800;border-top:2px solid var(--accent);padding-top:10px;}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 0;}
+  .savebar{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+
+  @media print{
+    body{background:#fff;}
+    .app{display:block;max-width:none;padding:0;}
+    .no-print{display:none !important;}
+    .sheet{border:none;box-shadow:none;border-radius:0;padding:0;min-height:0;}
+    .row-actions{display:none;}
+    @page{margin:16mm;}
+  }
+</style>
+</head>
+<body data-product="Time Tracker &amp; Timesheet">
+<div class="app">
+
+  <!-- ====== CONTROLS ====== -->
+  <aside class="panel no-print">
+    <div class="panel-head"><h1>Time Tracker</h1><span class="badge">100% offline</span></div>
+    <div class="panel-body">
+
+      <div class="group">
+        <div class="timer-box">
+          <div class="timer-proj" id="timerProj">No timer running</div>
+          <div class="timer-display" id="timerDisplay">0:00:00</div>
+          <div class="btn-row" style="justify-content:center">
+            <select id="timerProject" style="max-width:170px"></select>
+            <button class="btn primary" id="timerToggle">Start</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="section">Add time manually</label>
+        <div class="field">
+          <label>Project</label>
+          <select id="manualProject"></select>
+        </div>
+        <div class="row3">
+          <div class="field"><label>Date</label><input id="manualDate" type="date" /></div>
+          <div class="field"><label>Hours</label><input id="manualH" type="number" min="0" step="0.25" placeholder="0" /></div>
+          <div class="field"><label>Min</label><input id="manualM" type="number" min="0" max="59" step="1" placeholder="0" /></div>
+        </div>
+        <div class="field"><label>Note</label><input id="manualNote" placeholder="What did you work on?" /></div>
+        <button class="btn" id="addManual">Add entry</button>
+      </div>
+
+      <div class="group">
+        <label class="section">Projects &amp; rates</label>
+        <div id="projList"></div>
+        <div class="row2" style="margin-top:8px">
+          <div class="field"><label>Name</label><input id="newProjName" placeholder="Project / task" /></div>
+          <div class="field"><label>Client</label><input id="newProjClient" placeholder="Client" /></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Hourly rate</label><input id="newProjRate" type="number" min="0" step="0.01" placeholder="0" /></div>
+          <div class="field"><label>Color</label><input id="newProjColor" type="color" value="#2f6f6b" style="height:38px;padding:4px" /></div>
+        </div>
+        <button class="btn" id="addProj">+ Add project</button>
+      </div>
+
+      <div class="group">
+        <label class="section">Currency</label>
+        <select id="currency">
+          <option value="$">$ USD</option><option value="£">£ GBP</option><option value="€">€ EUR</option>
+          <option value="C$">C$ CAD</option><option value="A$">A$ AUD</option><option value="">No symbol</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <div class="btn-row">
+          <button class="btn primary" id="printBtn">Print timesheet</button>
+          <button class="btn" id="csvBtn">Export CSV</button>
+          <button class="btn" id="exportBtn">Backup</button>
+          <button class="btn" id="importBtn">Restore</button>
+          <input id="importInput" type="file" accept="application/json" style="display:none" />
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn danger ghost" id="resetBtn">Reset all</button>
+        </div>
+        <div class="savebar" style="margin-top:12px"><span class="dot"></span><span id="saveStatus">Auto-saved to this device</span></div>
+        <div class="hint" id="backupInfo"></div>
+        <div class="hint">Your data is stored only in this browser. Use <strong>Backup</strong> to keep a copy you own. CSV exports the current week for your invoice tool. Nothing leaves this device.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ====== TIMESHEET ====== -->
+  <main class="sheet-wrap">
+    <div class="sheet-toolbar no-print">
+      <div class="weeknav">
+        <button class="btn" id="prevWeek">‹ Prev</button>
+        <span class="wlabel" id="weekLabel"></span>
+        <button class="btn" id="nextWeek">Next ›</button>
+        <button class="btn ghost" id="thisWeek">This week</button>
+      </div>
+      <span class="hint">Weekly timesheet — this is what prints.</span>
+    </div>
+    <section class="sheet" id="sheet">
+      <h2 id="sheetTitle">Timesheet</h2>
+      <div class="sub" id="sheetRange"></div>
+      <table class="t">
+        <thead><tr><th>Project</th><th>Note</th><th class="num">Time</th><th class="num">Amount</th><th class="no-print"></th></tr></thead>
+        <tbody id="sheetBody"></tbody>
+      </table>
+      <div class="totals">
+        <table>
+          <tr><td class="k">Total time</td><td class="v" id="totalTime"></td></tr>
+          <tr class="grand"><td class="k">Total billable</td><td class="v" id="totalAmt"></td></tr>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const STORE_KEY="offline-time-tracker-v1";
+const LB_KEY=STORE_KEY+"-lastBackup";
+const $=(id)=>document.getElementById(id);
+
+const defaultState=()=>({
+  currency:"$",
+  projects:[{id:"p1",name:"General",client:"",rate:0,color:"#2f6f6b"}],
+  entries:[], // {id, projId, date:'YYYY-MM-DD', minutes, note}
+  timer:null, // {projId, startMs}
+});
+
+let state=load();
+let weekOffset=0; // 0 = current week
+let tick=null;
+
+function load(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(raw)return Object.assign(defaultState(),JSON.parse(raw));}
+  catch(e){}
+  return defaultState();
+}
+let saveTimer=null;
+function save(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));flashSaved();var rb=$("recoverBanner");if(rb)rb.style.display="none";}
+  catch(e){$("saveStatus").textContent="Could not save (storage blocked)";}
+}
+function flashSaved(){const el=$("saveStatus");el.textContent="Saved";clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{el.textContent="Auto-saved to this device";},1200);}
+
+function uid(){return "x"+Math.random().toString(36).slice(2,9);}
+function money(n){const v=(Number(n)||0).toFixed(2);return (state.currency||"")+v.replace(/\B(?=(\d{3})+(?!\d))/g,",");}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function proj(id){return state.projects.find(p=>p.id===id);}
+
+function fmtHM(mins){const m=Math.round(Number(mins)||0);const h=Math.floor(m/60);const r=m%60;return h+"h "+(r<10?"0":"")+r+"m";}
+function fmtClock(secs){const s=Math.max(0,Math.floor(secs));const h=Math.floor(s/3600);const m=Math.floor((s%3600)/60);const ss=s%60;
+  return h+":"+(m<10?"0":"")+m+":"+(ss<10?"0":"")+ss;}
+
+/* ---------- date helpers (week = Mon..Sun) ---------- */
+function startOfWeek(d){const x=new Date(d);const day=(x.getDay()+6)%7;x.setHours(0,0,0,0);x.setDate(x.getDate()-day);return x;}
+function isoDate(d){const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");}
+function currentWeekStart(){const base=startOfWeek(new Date());base.setDate(base.getDate()+weekOffset*7);return base;}
+function fmtNice(d){return new Date(d).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}
+function fmtDayLabel(iso){const d=new Date(iso+"T00:00:00");return d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});}
+
+/* ---------- timer ---------- */
+function startTimer(projId){state.timer={projId,startMs:Date.now()};save();updateTimerUI();ensureTick();}
+function stopTimer(){
+  if(!state.timer)return;
+  const mins=Math.max(1,Math.round((Date.now()-state.timer.startMs)/60000));
+  state.entries.push({id:uid(),projId:state.timer.projId,date:isoDate(new Date()),minutes:mins,note:""});
+  state.timer=null;save();updateTimerUI();renderSheet();
+  if(tick){clearInterval(tick);tick=null;}
+}
+function ensureTick(){if(tick)return;tick=setInterval(updateTimerUI,1000);}
+function updateTimerUI(){
+  const btn=$("timerToggle");
+  if(state.timer){
+    const p=proj(state.timer.projId);
+    $("timerProj").textContent="Tracking: "+(p?p.name:"—");
+    $("timerDisplay").textContent=fmtClock((Date.now()-state.timer.startMs)/1000);
+    btn.textContent="Stop";btn.classList.remove("primary");btn.classList.add("danger");
+    $("timerProject").value=state.timer.projId;
+  }else{
+    $("timerProj").textContent="No timer running";
+    $("timerDisplay").textContent="0:00:00";
+    btn.textContent="Start";btn.classList.add("primary");btn.classList.remove("danger");
+  }
+}
+
+/* ---------- project selects + list ---------- */
+function fillProjectSelects(){
+  const opts=state.projects.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}${p.client?" — "+escapeHtml(p.client):""}</option>`).join("");
+  ["timerProject","manualProject"].forEach(id=>{const el=$(id);const cur=el.value;el.innerHTML=opts;if([...el.options].some(o=>o.value===cur))el.value=cur;});
+}
+function renderProjects(){
+  const wrap=$("projList");wrap.innerHTML="";
+  state.projects.forEach(p=>{
+    const d=document.createElement("div");d.className="proj";
+    d.innerHTML=`<span class="swatch" style="background:${p.color}"></span>`+
+      `<div class="pinfo"><div class="pname">${escapeHtml(p.name)}</div>`+
+      `<div class="pmeta">${p.client?escapeHtml(p.client)+" · ":""}${money(p.rate)}/hr</div></div>`+
+      `<button class="x" data-del="${p.id}" title="Delete project">×</button>`;
+    wrap.appendChild(d);
+  });
+}
+
+/* ---------- timesheet ---------- */
+function renderSheet(){
+  const ws=currentWeekStart();const we=new Date(ws);we.setDate(we.getDate()+6);
+  $("weekLabel").textContent=fmtNice(ws)+" – "+fmtNice(we);
+  $("sheetRange").textContent="Week of "+fmtNice(ws)+" — "+fmtNice(we);
+  $("sheetTitle").textContent="Weekly Timesheet";
+
+  const wsIso=isoDate(ws), weIso=isoDate(we);
+  const inWeek=state.entries.filter(e=>e.date>=wsIso&&e.date<=weIso)
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+
+  const body=$("sheetBody");body.innerHTML="";
+  let totalMin=0,totalAmt=0;
+  if(inWeek.length===0){
+    body.innerHTML=`<tr><td colspan="5"><div class="empty">No time logged this week. Start the timer or add an entry.</div></td></tr>`;
+  }else{
+    const byDay={};inWeek.forEach(e=>{(byDay[e.date]=byDay[e.date]||[]).push(e);});
+    Object.keys(byDay).sort().forEach(day=>{
+      const hd=document.createElement("tr");hd.className="daygroup-head";
+      hd.innerHTML=`<td colspan="5">${fmtDayLabel(day)}</td>`;body.appendChild(hd);
+      byDay[day].forEach(e=>{
+        const p=proj(e.projId);const rate=p?Number(p.rate)||0:0;const amt=(e.minutes/60)*rate;
+        totalMin+=e.minutes;totalAmt+=amt;
+        const tr=document.createElement("tr");
+        tr.innerHTML=
+          `<td><span class="swatch-inline" style="background:${p?p.color:"#ccc"}"></span>${escapeHtml(p?p.name:"(deleted)")}</td>`+
+          `<td class="ent-note">${escapeHtml(e.note||"")}</td>`+
+          `<td class="num">${fmtHM(e.minutes)}</td>`+
+          `<td class="num">${money(amt)}</td>`+
+          `<td class="num row-actions"><button data-edit="${e.id}">edit</button><button data-del-ent="${e.id}">del</button></td>`;
+        body.appendChild(tr);
+      });
+    });
+  }
+  $("totalTime").textContent=fmtHM(totalMin);
+  $("totalAmt").textContent=money(totalAmt);
+}
+
+/* ---------- wiring ---------- */
+function init(){
+  setupRecovery();
+  $("currency").value=state.currency;
+  $("manualDate").value=isoDate(new Date());
+
+  fillProjectSelects();renderProjects();renderSheet();updateTimerUI();
+  if(state.timer)ensureTick();
+
+  $("timerToggle").addEventListener("click",()=>{
+    if(state.timer)stopTimer();
+    else{const pid=$("timerProject").value;if(!pid){alert("Add a project first.");return;}startTimer(pid);}
+  });
+
+  $("addManual").addEventListener("click",()=>{
+    const pid=$("manualProject").value;if(!pid){alert("Add a project first.");return;}
+    const h=Number($("manualH").value)||0,m=Number($("manualM").value)||0;
+    const minutes=Math.round(h*60+m);
+    if(minutes<=0){alert("Enter some time.");return;}
+    state.entries.push({id:uid(),projId:pid,date:$("manualDate").value||isoDate(new Date()),minutes,note:$("manualNote").value.trim()});
+    $("manualH").value="";$("manualM").value="";$("manualNote").value="";
+    save();renderSheet();
+  });
+
+  $("addProj").addEventListener("click",()=>{
+    const name=$("newProjName").value.trim();if(!name){alert("Give the project a name.");return;}
+    state.projects.push({id:uid(),name,client:$("newProjClient").value.trim(),
+      rate:Number($("newProjRate").value)||0,color:$("newProjColor").value});
+    $("newProjName").value="";$("newProjClient").value="";$("newProjRate").value="";
+    save();fillProjectSelects();renderProjects();
+  });
+
+  $("projList").addEventListener("click",(e)=>{
+    const id=e.target.dataset.del;if(!id)return;
+    const hasEntries=state.entries.some(en=>en.projId===id);
+    if(hasEntries&&!confirm("This project has logged time. Delete it anyway? (entries stay but show as deleted)"))return;
+    state.projects=state.projects.filter(p=>p.id!==id);
+    if(state.timer&&state.timer.projId===id){state.timer=null;updateTimerUI();}
+    save();fillProjectSelects();renderProjects();renderSheet();
+  });
+
+  $("sheetBody").addEventListener("click",(e)=>{
+    const del=e.target.dataset.delEnt, ed=e.target.dataset.edit;
+    if(del){state.entries=state.entries.filter(en=>en.id!==del);save();renderSheet();}
+    else if(ed){
+      const en=state.entries.find(x=>x.id===ed);if(!en)return;
+      const note=prompt("Edit note:",en.note||"");if(note!==null)en.note=note.trim();
+      const hrs=prompt("Edit time in hours (e.g. 1.5):",(en.minutes/60).toString());
+      if(hrs!==null){const v=Number(hrs);if(!isNaN(v)&&v>0)en.minutes=Math.round(v*60);}
+      save();renderSheet();
+    }
+  });
+
+  $("currency").addEventListener("change",()=>{state.currency=$("currency").value;save();renderProjects();renderSheet();});
+  $("prevWeek").addEventListener("click",()=>{weekOffset--;renderSheet();});
+  $("nextWeek").addEventListener("click",()=>{weekOffset++;renderSheet();});
+  $("thisWeek").addEventListener("click",()=>{weekOffset=0;renderSheet();});
+
+  $("printBtn").addEventListener("click",()=>window.print());
+  $("csvBtn").addEventListener("click",exportCSV);
+  $("exportBtn").addEventListener("click",backup);
+  $("importBtn").addEventListener("click",()=>$("importInput").click());
+  $("importInput").addEventListener("change",restore);
+  $("resetBtn").addEventListener("click",()=>{
+    if(confirm("Clear ALL projects and time entries? This cannot be undone.")){
+      state=defaultState();localStorage.removeItem(STORE_KEY);weekOffset=0;
+      $("currency").value=state.currency;
+      fillProjectSelects();renderProjects();renderSheet();updateTimerUI();
+    }
+  });
+  updateBackupInfo();
+}
+
+function exportCSV(){
+  const ws=currentWeekStart();const we=new Date(ws);we.setDate(we.getDate()+6);
+  const wsIso=isoDate(ws),weIso=isoDate(we);
+  const rows=[["Date","Project","Client","Note","Hours","Rate","Amount"]];
+  state.entries.filter(e=>e.date>=wsIso&&e.date<=weIso).sort((a,b)=>a.date<b.date?-1:1).forEach(e=>{
+    const p=proj(e.projId);const rate=p?Number(p.rate)||0:0;const hours=(e.minutes/60);
+    rows.push([e.date,p?p.name:"(deleted)",p?p.client:"",e.note||"",hours.toFixed(2),rate.toFixed(2),(hours*rate).toFixed(2)]);
+  });
+  const csv=rows.map(r=>r.map(c=>{const s=String(c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(",")).join("\n");
+  download(new Blob([csv],{type:"text/csv"}),"timesheet-"+wsIso+".csv");
+}
+function backup(){download(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),"time-tracker-backup.json");try{localStorage.setItem(LB_KEY,String(Date.now()));}catch(e){}updateBackupInfo();}
+function restore(e){
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{state=Object.assign(defaultState(),JSON.parse(r.result));weekOffset=0;
+    $("currency").value=state.currency;fillProjectSelects();renderProjects();renderSheet();updateTimerUI();save();updateBackupInfo();}
+    catch(err){alert("That file could not be read as a backup.");}};
+  r.readAsText(f);e.target.value="";
+}
+function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+
+function setupRecovery(){
+  const pb=document.querySelector(".panel-body");
+  if(!pb)return;
+  const b=document.createElement("div");
+  b.className="pw-recover";b.id="recoverBanner";b.style.display="none";
+  b.innerHTML="<span>No saved data here yet. If you moved or renamed this file, your earlier work is safe — just restore your backup.</span>"+
+    '<span class="pw-recover-actions">'+
+      '<button id="recoverRestore" type="button">Restore backup</button>'+
+      '<button class="x" id="recoverDismiss" type="button" title="Dismiss">&times;</button>'+
+    "</span>";
+  pb.insertBefore(b,pb.firstChild);
+  let hasData=false;try{hasData=!!localStorage.getItem(STORE_KEY);}catch(e){}
+  if(!hasData)b.style.display="";
+  $("recoverRestore").addEventListener("click",()=>$("importInput").click());
+  $("recoverDismiss").addEventListener("click",()=>{b.style.display="none";});
+}
+function updateBackupInfo(){
+  const el=$("backupInfo");if(!el)return;
+  let ts=null;try{ts=localStorage.getItem(LB_KEY);}catch(e){}
+  el.textContent=ts?("Last backup: "+new Date(Number(ts)).toLocaleDateString()):"Last backup: never — keep a copy with Backup.";
+}
+
+init();
+</script>
+<!-- pw:brand -->
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "plainware-tests",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only headless tests for Plainware products. Not shipped with any product.",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "jsdom": "^29.1.1"
+  }
+}

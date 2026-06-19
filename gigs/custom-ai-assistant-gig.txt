@@ -1,0 +1,106 @@
+PLAINWARE / AI SERVICES — FIVERR GIG KIT
+Offer #1: "Custom AI Assistant for Your Business"
+========================================================
+
+WHY THIS OFFER
+- Real, verified demand (custom GPT / AI assistant builds avg ~$341 on Fiverr/Upwork).
+- 100% async, text-based — buyer pastes info, we deliver a document. No calls, no driving.
+- No access to the buyer's private systems/accounts needed (avoids credentials/complexity).
+- Works for ANY buyer: delivered as a ready-to-use prompt system + knowledge file they can
+  paste into ChatGPT, Claude, or Gemini — not locked to one platform.
+
+------------------------------------------------------------
+GIG TITLE (pick one — Fiverr caps at 80 chars)
+------------------------------------------------------------
+- I will build a custom AI assistant trained on your business
+- I will create a custom ChatGPT / AI assistant for your business and workflow
+- I will build you a custom AI assistant that knows your business inside out
+
+------------------------------------------------------------
+SEARCH TAGS (Fiverr allows 5)
+------------------------------------------------------------
+custom gpt, ai assistant, chatgpt, ai automation, prompt engineering
+
+------------------------------------------------------------
+PACKAGES
+------------------------------------------------------------
+BASIC — "Starter Assistant" — $45 — 2-day delivery
+  - 1 custom AI assistant for one specific task (e.g., customer-reply drafting,
+    product descriptions, FAQ answering)
+  - Tuned system prompt + 5 example prompts + a 1-page usage guide
+  - 1 revision
+
+STANDARD — "Business Assistant" — $120 — 3-day delivery
+  - Everything in Basic, for up to 3 tasks/workflows
+  - Knowledge file built from your docs/FAQs (you paste the source material)
+  - 10 example prompts + usage playbook
+  - 2 revisions
+
+PREMIUM — "Done-For-You Assistant System" — $300 — 5-day delivery
+  - Everything in Standard, for up to 6 tasks
+  - Full prompt library, tone/brand-voice tuning, edge-case handling
+  - Short Loom-style walkthrough (screen recording) of how to use it
+  - 3 revisions + 7 days of post-delivery Q&A
+
+------------------------------------------------------------
+GIG DESCRIPTION (paste into Fiverr)
+------------------------------------------------------------
+Tired of re-explaining your business to ChatGPT every single time? I'll build you a
+custom AI assistant that already knows your business, your voice, and the exact jobs
+you need done — so you just open it and go.
+
+You tell me what you want it to handle (replying to customers, writing product
+descriptions, drafting proposals, answering FAQs, summarizing documents — whatever eats
+your time). I build a tuned assistant around it and hand you a simple system you can use
+in ChatGPT, Claude, or Gemini. No subscription to me, no lock-in. You own it.
+
+WHAT YOU GET
+- A custom system prompt that makes the AI behave exactly how you need
+- A knowledge file built from your own materials (so answers fit YOUR business)
+- A library of ready-to-use prompts for your tasks
+- A plain-English usage guide so you're productive on day one
+
+HOW IT WORKS
+1. Order, and answer a few short questions about your business and the tasks you want help with.
+2. You paste any reference material you want it to know (FAQs, docs, past examples).
+3. I build and test the assistant, then deliver it with a usage guide.
+4. You use it forever. Revisions included.
+
+Perfect for solo business owners, freelancers, and small teams who want AI that actually
+fits their work instead of generic answers.
+
+------------------------------------------------------------
+BUYER REQUIREMENTS (Fiverr "Requirements" step)
+------------------------------------------------------------
+1. What does your business do? (1-3 sentences)
+2. What specific task(s) do you want the assistant to handle?
+3. Paste any reference material it should know (FAQs, sample replies, product info, docs).
+4. What tone should it use? (friendly, formal, concise, etc.)
+5. Which AI tool will you use it in? (ChatGPT / Claude / Gemini — or "not sure")
+
+------------------------------------------------------------
+FAQ (paste into Fiverr)
+------------------------------------------------------------
+Q: Do I need a paid ChatGPT account?
+A: No. I deliver it as a prompt system + knowledge file that works in the free versions of
+   ChatGPT, Claude, or Gemini. If you have a paid ChatGPT plan, I can also set it up as a
+   shareable Custom GPT.
+
+Q: Will it really know MY business?
+A: Yes — that's the point. It's built from the materials and details you provide, not a
+   generic template.
+
+Q: Is my information kept private?
+A: I only use what you send to build your assistant, and I don't share it. Don't send
+   passwords or sensitive personal data — it isn't needed for this.
+
+Q: What if it's not quite right?
+A: Revisions are included in every package. Tell me what's off and I'll tune it.
+
+------------------------------------------------------------
+DIVISION OF LABOR (reminder)
+------------------------------------------------------------
+- Claude (me): writes this listing, every buyer message, scopes each order, and builds the
+  entire deliverable.
+- You: create the Fiverr account once, paste me each buyer message so I can draft the reply,
+  paste my replies back, and receive payment. No calls. No driving.
