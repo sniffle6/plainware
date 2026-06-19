@@ -44,8 +44,9 @@ for (const name of products) {
   html = html.replace("<!-- pw:core -->",   "<script>\n" + core + "\n</script>");
 
   // Safety: shipped files must be fully offline.
-  if (/(src|href)\s*=\s*["']https?:/i.test(html)) {
-    console.warn("WARN: " + name + " references a remote URL — that breaks the offline promise.");
+  // Only flag resource loads (script/link/img/iframe); plain <a href> links are fine.
+  if (/<(?:script|link|img|iframe)[^>]+(?:src|href)\s*=\s*["']https?:/i.test(html)) {
+    console.warn("WARN: " + name + " references a remote resource URL — that breaks the offline promise.");
     warned++;
   }
 
@@ -61,5 +62,9 @@ for (const name of products) {
   console.log("built  " + name + "  (" + html.length + " bytes)");
   ok++;
 }
+
+const landing = readFileSync(join(__dirname, "landing.html"), "utf8");
+writeFileSync(join(DIST, "index.html"), landing);
+console.log("built  landing page");
 
 console.log("\n" + ok + " product(s) built to /dist" + (warned ? "  — " + warned + " warning(s)" : ""));
