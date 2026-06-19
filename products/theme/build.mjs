@@ -19,11 +19,12 @@ const DIST = join(ROOT, "dist");
 
 const tokens = readFileSync(join(__dirname, "tokens.css"), "utf8");
 const brand  = readFileSync(join(__dirname, "brand.js"), "utf8");
+const core   = readFileSync(join(__dirname, "..", "src", "core", "storage.js"), "utf8");
 
 mkdirSync(DIST, { recursive: true });
 
 const products = readdirSync(SRC).filter((d) => {
-  try { return statSync(join(SRC, d)).isDirectory(); } catch (e) { return false; }
+  try { return d !== "core" && statSync(join(SRC, d)).isDirectory(); } catch (e) { return false; }
 });
 
 let ok = 0, warned = 0;
@@ -36,9 +37,11 @@ for (const name of products) {
 
   if (!html.includes("<!-- pw:tokens -->")) { console.warn("WARN: " + name + " is missing <!-- pw:tokens -->"); warned++; }
   if (!html.includes("<!-- pw:brand -->"))  { console.warn("WARN: " + name + " is missing <!-- pw:brand -->");  warned++; }
+  if (!html.includes("<!-- pw:core -->"))   { console.warn("WARN: " + name + " is missing <!-- pw:core -->");   warned++; }
 
   html = html.replace("<!-- pw:tokens -->", "<style>\n" + tokens + "\n</style>");
   html = html.replace("<!-- pw:brand -->",  "<script>\n" + brand + "\n</script>");
+  html = html.replace("<!-- pw:core -->",   "<script>\n" + core + "\n</script>");
 
   // Safety: shipped files must be fully offline.
   if (/(src|href)\s*=\s*["']https?:/i.test(html)) {
