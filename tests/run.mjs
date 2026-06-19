@@ -6,6 +6,7 @@ import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { testStorage } from "./storage.test.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "products", "dist");
@@ -272,6 +273,7 @@ async function testTracker() {
 }
 
 try {
+  await testStorage(ok, section);
   await testInvoice();
   await testTracker();
 } catch (e) {
