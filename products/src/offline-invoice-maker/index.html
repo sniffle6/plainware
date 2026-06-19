@@ -229,6 +229,7 @@
           <button class="btn primary" id="printBtn">Download / Print PDF</button>
           <button class="btn" id="exportBtn">Export data</button>
           <button class="btn" id="importBtn">Import data</button>
+          <button class="btn" id="installBtn" style="display:none">Install app</button>
           <input id="importInput" type="file" accept="application/json" style="display:none" />
         </div>
         <div class="btn-row" style="margin-top:8px">
@@ -510,6 +511,29 @@ function init() {
       hydrateInputs(); updateLogoUI(); renderLineEditor(); render();
     }
   });
+
+  let deferredPrompt = null;
+  const installBtn = $("installBtn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = "";
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = "none";
+  });
+  window.addEventListener("appinstalled", () => { installBtn.style.display = "none"; });
+
+  PWStorage.get("settings", "welcomeSeen").then((seen) => {
+    if (!seen) {
+      $("saveStatus").textContent = "Welcome — works offline, no account, your data stays on this device.";
+      PWStorage.put("settings", { id: "welcomeSeen", value: true });
+    }
+  }).catch(() => {});
 
   updateLogoUI();
   renderLineEditor();

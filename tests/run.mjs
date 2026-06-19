@@ -166,6 +166,13 @@ async function testInvoice() {
   ok($id(doc, "vDiscountRow").textContent.indexOf("exceeds") !== -1 || $id(doc, "vDiscount").textContent.indexOf("exceeds") !== -1, "shows an 'exceeds subtotal' warning when over-discounted");
   win.close();
 
+  // install button
+  ({ win, doc } = await newDom(P));
+  section("install button present and hidden by default");
+  ok($id(doc, "installBtn"), "install button exists");
+  ok($id(doc, "installBtn").style.display === "none", "install button hidden until beforeinstallprompt");
+  win.close();
+
   // performance: 500 line items
   ({ win, doc } = await newDom(P));
   section("performance: 500 line items");
